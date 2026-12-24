@@ -1,0 +1,10 @@
+node_modules
+dist
+*.log
+.env*.local
+*.tsbuildinfo
+.~lock.*#
+
+# Call center exports hold customer names and phone numbers: never commit them
+*.csv
+callcenter_export_*.html

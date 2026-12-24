@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Noto Sans Myanmar", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html, body { background: transparent; }
+.my { font-family: "Noto Sans Myanmar", var(--font-sans); line-height: 1.8; }
+
+/* Dropdowns: one look everywhere (own chevron, room for Myanmar script, long labels cut with …). */
+.cr-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 38px;
+  padding: 0.4rem 2.25rem 0.4rem 0.75rem;
+  line-height: 1.6;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--color-slate-900);
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1.1rem;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cr-select:hover:not(:disabled) { border-color: var(--color-slate-400); }
+.cr-select:focus { outline: none; border-color: var(--color-blue-500); box-shadow: 0 0 0 3px rgb(59 130 246 / 0.2); }
+.cr-select:disabled { cursor: not-allowed; color: var(--color-slate-500); background-color: var(--color-slate-100); }
+.cr-select[aria-invalid="true"] { border-color: var(--color-red-500); box-shadow: 0 0 0 3px rgb(239 68 68 / 0.15); }
+/* Nothing chosen yet: the "Select…" prompt is grey; the list itself stays dark. */
+.cr-select.is-empty { color: var(--color-slate-400); }
+.cr-select option { color: var(--color-slate-900); }
+.cr-select option[value=""] { color: var(--color-slate-400); }
