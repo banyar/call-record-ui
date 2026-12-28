@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { adminApi, ApiError } from '../api/client'
 import type { Question, QuestionInput, QuestionSetDetail, SpecStatus } from '../api/types'
+import { moveItem, useDragSort } from '../shared/dragSort'
 import { conditionText, liveQuestions, showYangon, teamLabel } from '../shared/form'
 import { Button, Modal } from '../shared/ui'
 import { QuestionEditor } from './QuestionEditor'
@@ -56,11 +57,12 @@ export function VersionPanel({ detail: d, basedOnVersion, draftId, activeId, cat
         : String(e))
     }
   }
-  const move = (i: number, by: number) => {
-    const ids = questions.map((q) => q.id)
-    ;[ids[i], ids[i + by]] = [ids[i + by], ids[i]]
+  // Drag a row to reorder: sends the whole new order.
+  const reorder = (from: number, to: number) => {
+    const ids = moveItem(questions.map((q) => q.id), from, to)
     void run(() => adminApi.reorder(d.id, ids))
   }
+  const drag = useDragSort(reorder, draft && questions.length > 1)
   const retire = (q: Question) => {
     const body: QuestionInput = { ...q, status: q.status === 'ACTIVE' ? 'RETIRED' : 'ACTIVE' }
     void run(() => adminApi.updateQuestion(d.id, q.id, body), q.status === 'ACTIVE' ? `Retired "${q.label}".` : `Restored "${q.label}".`)
@@ -145,14 +147,15 @@ export function VersionPanel({ detail: d, basedOnVersion, draftId, activeId, cat
               const published = d.published_codes.includes(q.code)
               const retired = q.status === 'RETIRED'
               return (
-                <tr key={q.id} className={`align-top ${retired ? 'bg-slate-50/60 text-slate-400' : ''}`}>
+                <tr key={q.id} {...drag.rowProps(i)}
+                  className={`align-top ${retired ? 'bg-slate-50/60 text-slate-400' : ''} ${drag.dragging === i ? 'opacity-40' : ''}
+                    ${drag.dropLine(i) === 'before' ? 'shadow-[inset_0_2px_0_0_#2563eb]' : drag.dropLine(i) === 'after' ? 'shadow-[inset_0_-2px_0_0_#2563eb]' : ''}`}>
                   <td className="whitespace-nowrap px-3 py-3">
                     {draft ? (
-                      <span className="flex gap-1">
-                        <button type="button" className={smallBtn} aria-label={`Move ${q.label} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                        <button type="button" className={smallBtn} aria-label={`Move ${q.label} down`} disabled={i === questions.length - 1} onClick={() => move(i, 1)}>↓</button>
+                      <span className="flex items-center gap-1">
+                        <span aria-hidden title="Drag to reorder" className="cursor-grab select-none px-0.5 text-base leading-none text-slate-400 hover:text-slate-600 active:cursor-grabbing">⠿</span>
                       </span>
-                    ) : <span className="font-mono text-xs">{(i + 1) * 10}</span>}
+                    ) : <span className="font-mono text-xs">{i + 1}</span>}
                   </td>
                   <td className="px-3 py-3">
                     <div className={`font-semibold ${retired ? 'line-through' : 'text-slate-900'}`}>{q.label}{q.required && <span className="text-red-600"> *</span>}</div>

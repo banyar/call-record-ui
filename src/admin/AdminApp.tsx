@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type DragEvent } from 'react'
 import { assertionPayload } from '../api/assertion'
 import { adminApi, ApiError } from '../api/client'
 import type { CategoryInput, CategorySummary, QuestionSet, QuestionSetDetail, Team } from '../api/types'
+import { moveItem, useDragSort } from '../shared/dragSort'
 import { setTeams, showYangon, teamLabel } from '../shared/form'
 import { Button, Modal, Spinner, Toasts, useToasts } from '../shared/ui'
 import { AgentPreview } from './AgentPreview'
@@ -87,12 +88,12 @@ export function AdminApp() {
     }
   }, [])
 
-  // ↑↓ in the left list: the team's order is also the agents' dropdown order.
   const [moving, setMoving] = useState(false)
-  const moveCategory = async (team: Team, i: number, by: -1 | 1) => {
+  // Drag a category to reorder: sends the team's whole new order (also the agents' dropdown order).
+  const [dragTeam, setDragTeam] = useState<Team | null>(null)
+  const reorderCategory = async (team: Team, from: number, to: number) => {
     if (!cats || moving) return
-    const ids = cats.filter((c) => c.team === team).map((c) => c.id)
-    ;[ids[i], ids[i + by]] = [ids[i + by], ids[i]]
+    const ids = moveItem(cats.filter((c) => c.team === team).map((c) => c.id), from, to)
     setMoving(true)
     try {
       setCats(await adminApi.reorderCategories({ team, ids }))
@@ -101,6 +102,19 @@ export function AdminApp() {
       await loadCats()
     } finally {
       setMoving(false)
+    }
+  }
+  const catDrag = useDragSort((from, to) => { if (dragTeam) void reorderCategory(dragTeam, from, to) }, !moving)
+  const catRowProps = (team: Team, i: number, can: boolean) => {
+    if (!can) return {}
+    const p = catDrag.rowProps(i)
+    return {
+      ...p,
+      onDragStart: (e: DragEvent) => { setDragTeam(team); p.onDragStart?.(e) },
+      // A row of another team is no drop target.
+      onDragOver: (e: DragEvent) => { if (dragTeam === team) p.onDragOver?.(e) },
+      onDrop: (e: DragEvent) => { if (dragTeam === team) p.onDrop?.(e) },
+      onDragEnd: () => { setDragTeam(null); p.onDragEnd?.() },
     }
   }
 
@@ -235,19 +249,18 @@ export function AdminApp() {
                         onClick={() => setCatEdit({ team, name: '', description: '' })}>+ New category</button> : <span className="text-[11px] text-slate-400">not configured</span>}
                     </div>
                     <ul id={listId} hidden={!open} className="space-y-1 p-2 pt-1">
-                      {mine.map((c, i) => (
-                        <li key={c.id} className="flex items-stretch gap-1">
+                      {mine.map((c, i) => {
+                        const can = mine.length > 1 && !filtered
+                        const line = dragTeam === team ? catDrag.dropLine(i) : null
+                        return (
+                        <li key={c.id} {...catRowProps(team, i, can)}
+                          className={`flex items-stretch gap-1 rounded-md ${dragTeam === team && catDrag.dragging === i ? 'opacity-40' : ''}
+                            ${line === 'before' ? 'shadow-[0_-2px_0_0_#2563eb]' : line === 'after' ? 'shadow-[0_2px_0_0_#2563eb]' : ''}`}>
+                          {can && <span aria-hidden title="Drag to reorder" className="cursor-grab select-none flex items-center px-0.5 text-base leading-none text-slate-400 hover:text-slate-600 active:cursor-grabbing">⠿</span>}
                           <div className="min-w-0 flex-1"><CategoryButton c={c} selected={c.id === catId} onClick={() => openCategory(c)} /></div>
-                          {mine.length > 1 && !filtered && (
-                            <span className="flex flex-col justify-center gap-0.5">
-                              <button type="button" aria-label={`Move ${c.name} up`} disabled={i === 0 || moving} onClick={() => void moveCategory(team, i, -1)}
-                                className="h-6 w-6 rounded border border-slate-200 bg-white text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-30">↑</button>
-                              <button type="button" aria-label={`Move ${c.name} down`} disabled={i === mine.length - 1 || moving} onClick={() => void moveCategory(team, i, 1)}
-                                className="h-6 w-6 rounded border border-slate-200 bg-white text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-30">↓</button>
-                            </span>
-                          )}
                         </li>
-                      ))}
+                        )
+                      })}
                       {all.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">No categories yet.</li>}
                       {all.length > 0 && mine.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">{query.trim() ? 'No matching categories.' : 'Every category of this team is retired.'}</li>}
                       {(retiredHidden > 0 || (filtered && all.length > 1)) && (
