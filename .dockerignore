@@ -1,0 +1,16 @@
+# Only the sources the build needs go into the image.
+node_modules
+dist
+.git
+*.tsbuildinfo
+*.log
+.env*
+# Local files, and call center exports with customer data
+*.csv
+callcenter_export_*.html
+*.docx
+*.webp
+.~lock.*#
+run.txt
+run.text
+Problem_Based_*

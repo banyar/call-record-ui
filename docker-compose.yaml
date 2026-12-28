@@ -1,0 +1,52 @@
+# Dev server deploy: call-record-ui (nginx) + call-record-api.
+#
+#   cp deploy/compose.env.example .env     # then fill it in
+#   docker compose up -d --build           # → http://<server>:${UI_PORT:-8080}/admin.html
+#
+# The UI serves widget.html and admin.html and proxies /api to the API
+# container, so both share one origin. The API is not published on the host.
+# Users sign in through RT: RT signs the X-RT-Assertion with the same
+# CALL_RECORD_ASSERTION_SECRET as the API's .env.
+#
+# call-record-api is built from a checkout next to this one
+# (API_CONTEXT, default ../call-record-api), with its own .env.
+services:
+  ui:
+    build: .
+    image: call-record-ui:${UI_TAG:-dev}
+    container_name: call-record-ui
+    ports:
+      - "${UI_PORT:-8080}:80"
+    environment:
+      API_UPSTREAM: http://api:8002
+      RT_ORIGIN: ${RT_ORIGIN:-'self'}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ${API_CONTEXT:-../call-record-api}
+      args:
+        GO_PACKAGES_ACCESS_TOKEN: ${GO_PACKAGES_ACCESS_TOKEN:?set GO_PACKAGES_ACCESS_TOKEN in .env}
+    image: call-record-api:${API_TAG:-dev}
+    container_name: call-record-api
+    volumes:
+      - ${API_ENV_FILE:-../call-record-api/.env}:/app/.env:ro
+    environment:
+      # These win over the mounted .env.
+      DOMAIN_PORT: "8002"
+      GIN_RELEASE_MODE: "true"
+      LOG_FILE_ENABLED: "false" # logs go to stdout: docker compose logs api
+      TZ: ${TZ:-Asia/Yangon}
+    # Lets CALL_RECORD_DB_HOST=host.docker.internal reach a database on this server.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/healthcheck"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped

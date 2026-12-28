@@ -8,3 +8,6 @@ dist
 # Call center exports hold customer names and phone numbers: never commit them
 *.csv
 callcenter_export_*.html
+
+# docker compose settings for the dev server deploy (deploy/compose.env.example)
+.env
