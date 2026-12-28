@@ -11,3 +11,6 @@ callcenter_export_*.html
 
 # docker compose settings for the dev server deploy (deploy/compose.env.example)
 .env
+
+# Local sample files (call center exports, question docs): never commit them
+sample-data/
