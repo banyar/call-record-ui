@@ -12,20 +12,20 @@ Built with Vite, React 19, TypeScript and Tailwind 4. Every page takes its user 
 
 ## Run it locally
 
-```sh
-# 1. rt-external-api dev server: pipeline DB only, with a fake RT for comments.
-#    Never deploy it.
-cd ../NocAutomationCodeMerge/noc_automation
-ENV_FILE=/path/to/dev.env go run ./frontiir/cmd/callrecord-dev   # listens on 127.0.0.1:8090
+Needs a checkout of call-record-api next to this one. Its `.env` needs the `CALL_RECORD_DB_*` settings, for a database where `scripts/sql/callrecord_setup.sql` has been run, and `CALL_RECORD_ASSERTION_SECRET`.
 
-# 2. This project. Vite proxies /api and /dev to 127.0.0.1:8090.
-npm install
-npm run dev                      # http://127.0.0.1:5173/
+```sh
+make run      # API dev server (callrecord-dev, 127.0.0.1:8090) + Vite → http://127.0.0.1:5173/
+              # Ctrl+C stops both
+make help     # every command
 ```
 
-The dev `.env` needs:
-- the `PIPELINE_DB_*` settings, for a database where `scripts/sql/callrecord_setup.sql` has been run;
-- `CALL_RECORD_ASSERTION_SECRET`.
+`make api` and `make dev` start the two halves separately. Without make:
+
+```sh
+cd ../call-record-api && make dev    # callrecord-dev on 127.0.0.1:8090. Never deploy it.
+cd ../call-record-ui && npm install && npm run dev
+```
 
 To reach a different API in dev, set `CALL_RECORD_DEV_API=http://host:port` before `npm run dev`.
 
@@ -41,19 +41,21 @@ Open http://127.0.0.1:5173/, pick a person (CS agent, NOC L2 engineer, viewer or
 
 ### Dev server with Docker Compose
 
-`docker-compose.yaml` runs two containers: `ui` (this bundle on nginx, which also proxies `/api` to the API, so both share one origin) and `api` (call-record-api, built from a checkout next to this one, not published on the host).
+`docker-compose.yaml` runs one container, `ui`: this bundle on nginx, which also proxies `/api` to call-record-api, so both share one origin. call-record-api runs on its own, from its project's `docker-compose.yaml` (host network, port 8002).
 
 ```sh
-git clone git@git.frontiir.net:sa-dev/call-record-api.git   # fill in call-record-api/.env
-git clone git@git.frontiir.net:sa-dev/call-record-ui.git
-cd call-record-ui
-cp deploy/compose.env.example .env   # UI_PORT, GO_PACKAGES_ACCESS_TOKEN
+# 1. The API, from its own project (see its docker-compose.yaml)
+cd call-record-api && docker compose up -d --build
+
+# 2. The UI
+cd ../call-record-ui
+cp deploy/compose.env.example .env   # optional: UI_PORT, API_URL
 docker compose up -d --build         # → http://<server>:8080/admin.html
-docker compose ps                    # api must be healthy
-docker compose logs -f api
+docker compose ps
+docker compose logs -f ui
 ```
 
-- If MariaDB runs on the same server, set `CALL_RECORD_DB_HOST=host.docker.internal` in call-record-api's `.env`.
+- `API_URL` (default `http://host.docker.internal:8002`) is where nginx finds the API. Change it if the API runs on another port or server.
 - Users sign in through RT, which signs the assertion with the API's `CALL_RECORD_ASSERTION_SECRET`. The developer launcher (`index.html`) does not work here: it needs callrecord-dev.
 
 ### Other setups
