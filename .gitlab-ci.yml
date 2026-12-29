@@ -1,0 +1,56 @@
+stages:
+  - build
+
+.template-build:
+  stage: build
+  tags:
+    - rnd-shared
+    - container-build
+  image:
+    name: moby/buildkit@sha256:65eca3c01cd1180c8f64565c4e3c5983af5145818b0e6fa863385d099eb73855
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+    BUILDKIT_EXTRA_OPTS: ""
+    TARGET_IMAGE_NAME: "${CI_PROJECT_NAMESPACE}/call-record-ui"
+  before_script:
+    - mkdir -p ~/.docker
+    - printf '%s' "$DOCKER_CFG" > ~/.docker/config.json
+  script:
+    - |
+      set -eu
+      : "${REGISTRY_FRONTIIR:?Set REGISTRY_FRONTIIR in GitLab CI/CD variables}"
+      : "${DOCKER_CFG:?Set DOCKER_CFG in GitLab CI/CD variables}"
+
+      REGISTRY_CLEAN="$(printf '%s' "$REGISTRY_FRONTIIR" | tr -d '\r\n')"
+      TARGET_NAME_CLEAN="$(printf '%s' "$TARGET_IMAGE_NAME" | tr -d '\r\n')"
+      CLEAN_TAG="$(printf '%s' "$TARGET_IMAGE_TAG" | tr -d '\r\n')"
+      IMAGE_NAME="${REGISTRY_CLEAN}/${TARGET_NAME_CLEAN}:${CLEAN_TAG}"
+      CACHE_IMAGE="${REGISTRY_CLEAN}/${TARGET_NAME_CLEAN}:cache"
+
+      echo "Building ${CI_PROJECT_DIR}/Dockerfile -> ${IMAGE_NAME}"
+      buildctl-daemonless.sh build \
+        --frontend dockerfile.v0 \
+        --local context="${CI_PROJECT_DIR}" \
+        --local dockerfile="${CI_PROJECT_DIR}" \
+        --export-cache type=registry,ref="${CACHE_IMAGE}" \
+        --import-cache type=registry,ref="${CACHE_IMAGE}" \
+        --opt platform=linux/amd64 \
+        ${BUILDKIT_EXTRA_OPTS} \
+        --output "type=image,name=${IMAGE_NAME},push=true"
+
+build-image-master:
+  extends: .template-build
+  variables:
+    TARGET_IMAGE_TAG: latest
+  only:
+    refs:
+      - master
+
+build-image-tag:
+  extends: .template-build
+  variables:
+    TARGET_IMAGE_TAG: "$CI_COMMIT_TAG"
+  only:
+    refs:
+      - tags
