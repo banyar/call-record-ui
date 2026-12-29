@@ -19,7 +19,6 @@ services:
       - "${UI_PORT:-8080}:80"
     environment:
       API_UPSTREAM: http://api:8002
-      RT_ORIGIN: ${RT_ORIGIN:-'self'}
     depends_on:
       api:
         condition: service_healthy

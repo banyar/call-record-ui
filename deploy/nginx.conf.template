@@ -3,8 +3,6 @@ server {
     server_name _;
     root /usr/share/nginx/html;
 
-    # Only RT may frame the pages (README, "Deploy").
-    add_header Content-Security-Policy "frame-ancestors ${RT_ORIGIN}" always;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
 
@@ -31,11 +29,9 @@ server {
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable";
         add_header X-Content-Type-Options nosniff always;
-        add_header Content-Security-Policy "frame-ancestors ${RT_ORIGIN}" always;
     }
     location ~ \.html$ {
         add_header Cache-Control "no-cache";
-        add_header Content-Security-Policy "frame-ancestors ${RT_ORIGIN}" always;
         add_header X-Content-Type-Options nosniff always;
         add_header Referrer-Policy no-referrer always;
     }

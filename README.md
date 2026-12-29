@@ -47,7 +47,7 @@ Open http://127.0.0.1:5173/, pick a person (CS agent, NOC L2 engineer, viewer or
 git clone git@git.frontiir.net:sa-dev/call-record-api.git   # fill in call-record-api/.env
 git clone git@git.frontiir.net:sa-dev/call-record-ui.git
 cd call-record-ui
-cp deploy/compose.env.example .env   # UI_PORT, RT_ORIGIN, GO_PACKAGES_ACCESS_TOKEN
+cp deploy/compose.env.example .env   # UI_PORT, GO_PACKAGES_ACCESS_TOKEN
 docker compose up -d --build         # → http://<server>:8080/admin.html
 docker compose ps                    # api must be healthy
 docker compose logs -f api
@@ -61,8 +61,6 @@ docker compose logs -f api
 Serve `dist/` as static files. Choose one of two setups:
 - **Same origin as rt-external-api (recommended).** Put both behind the same reverse proxy, so `/api/v1/call-records` is same-origin and no CORS is needed.
 - **A different origin.** Pass `?api=https://rt-external-api.example` on the page URL, or build with `VITE_API_BASE`. rt-external-api must then allow this origin in CORS, with the `X-RT-Assertion` header.
-
-Send `Content-Security-Policy: frame-ancestors https://<rt-host>` so only RT can frame `widget.html`.
 
 ## Embedding in RT (the RT side, done in Mason)
 
