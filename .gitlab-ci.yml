@@ -39,13 +39,13 @@ stages:
         ${BUILDKIT_EXTRA_OPTS} \
         --output "type=image,name=${IMAGE_NAME},push=true"
 
-build-image-master:
+build-image-main:
   extends: .template-build
   variables:
     TARGET_IMAGE_TAG: latest
   only:
     refs:
-      - master
+      - main
 
 build-image-tag:
   extends: .template-build
