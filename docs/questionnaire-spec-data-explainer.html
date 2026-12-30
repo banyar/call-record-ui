@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>questionnaire_spec data ဖတ်နည်း</title>
+<meta name="claude:search" content="A Burmese-language walkthrough of real development rows from the questionnaire_spec table: one call category published six times, from version 1 to version 6, plus a new draft. Click a version to see how it was drafted, published and retired, how many questions it had and which calls use it. Similar to a version history timeline or a database row explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mut:light-dark(#4a4f57,#a3b5aa);--g:#00a862;--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d9e3dd,#1f3a2b);--panel:light-dark(#fff,#0b1c13);--amb:light-dark(#8a5a00,#ffcc66);--draft:light-dark(#fff6dc,#2a2210);--ret:light-dark(#f1f1f3,#1a1d1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 Inter,"Noto Sans Myanmar",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans Myanmar",sans-serif;line-height:1.3;margin:0 0 .5em}
+h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(22px,3vw,30px)}h3{font-size:17px}
+p{margin:.4em 0 .9em;max-width:72ch}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;overflow-wrap:anywhere;background:var(--mist);padding:1px 5px;border-radius:4px}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--g);color:#04170d}
+.hero p{font-size:18px}.hero code{background:#ffffff55}
+.card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.chain{display:grid;gap:0}
+.ver{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:stretch;text-align:left;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.ver .tag{display:flex;flex-direction:column;align-items:center}
+.ver .dot{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 17px "Space Grotesk",sans-serif;border:2px solid var(--line);background:var(--ret);color:var(--mut);flex:none}
+.ver .stem{flex:1;width:2px;background:var(--line);min-height:14px}
+.ver:last-child .stem{visibility:hidden}
+.ver .body{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;background:var(--panel)}
+.ver.ACTIVE .dot{background:var(--g);border-color:var(--g);color:#04170d}
+.ver.DRAFT .dot{background:var(--draft);border-color:var(--amb);color:var(--amb);border-style:dashed}
+.ver[aria-pressed=true] .body{outline:3px solid var(--g);outline-offset:-1px}
+.ver:focus-visible{outline:none}.ver:focus-visible .body{outline:3px solid var(--g)}
+.ver b{font-size:16px}
+.row1{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;border-radius:99px;border:1px solid currentColor}
+.p-RETIRED{color:var(--mut)}.p-ACTIVE{color:var(--g)}.p-DRAFT{color:var(--amb)}
+.mut{color:var(--mut);font-size:14px}
+.q{display:flex;gap:3px;margin-top:4px}
+.q i{width:14px;height:8px;border-radius:2px;background:var(--g);opacity:.75}
+.q i.new{background:var(--amb);opacity:1}
+.now{border-left:4px solid var(--g);padding:2px 0 2px 12px;margin-bottom:12px}
+.now b{display:block;font-size:19px}
+dl{margin:0;display:grid;gap:0}
+dl div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+dt code{background:none;padding:0;font-weight:600}
+dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+dd .n{color:var(--mut);font-style:italic;font-family:Inter,"Noto Sans Myanmar",sans-serif}
+dd small{display:block;font-family:Inter,"Noto Sans Myanmar",sans-serif;color:var(--mut);font-size:13px}
+.hl{background:var(--mist)}
+.alt{background:var(--mist)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fact .k{font:700 30px "Space Grotesk",sans-serif;color:var(--g);line-height:1.1}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+tr.on td{background:var(--mist)}
+tr.ACTIVE td:nth-child(4){color:var(--g);font-weight:700}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<h1>Category 1 ကို ၆ ခါ publish လုပ်ခဲ့ပုံ</h1>
+<p><code>questionnaire_spec</code> screenshot ထဲက row ၆ ခုက <b>Customer Internet Troubleshooting</b> ရဲ့ မေးခွန်းစုံ ဗားရှင်း ၆ ခုပါ။ ပြင်ချင်တိုင်း ဟောင်းကို မပြင်ဘဲ draft အသစ်ဆောက် → publish လုပ်လို့ ဟောင်းက RETIRED၊ အသစ်က ACTIVE ဖြစ်တယ်။ ဗားရှင်းတစ်ခုကို နှိပ်ပြီး အဲ့ row ရဲ့ column တွေ ဘာပြောနေလဲ ကြည့်ပါ။</p>
+<div class="main">
+<div class="card">
+<div class="chain" id="chain"></div>
+<p class="mut">အစိမ်းဘား = ဗားရှင်းထဲက မေးခွန်း၊ အဝါ = အဲ့ဗားရှင်းမှာ အသစ်ထည့်တဲ့ မေးခွန်း။ #7 က screenshot ရိုက်ပြီးမှ ဆောက်ထားတဲ့ draft။</p>
+</div>
+<div class="card">
+<div class="now" id="now"></div>
+<dl id="row"></dl>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>ဒီ data ကနေ သိရတာ</h2>
+<div class="facts" id="facts"></div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Screenshot ထဲက ဇယား (အချိန် အပြည့်)</h2>
+<div class="sc"><table><thead><tr><th>id</th><th>version_no</th><th>based_on_spec_id</th><th>status</th><th>active_key</th><th>created_at</th><th>published_at</th><th>retired_at</th><th>change_note</th></tr></thead><tbody id="tbl"></tbody></table></div>
+<p class="mut">created_by / published_by အားလုံး admin.su။ Dev DB (callrecorddb) ကနေ 2026-12-30 မှာ ယူထားတဲ့ data။</p>
+</div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const R=[
+ {id:1,v:1,st:'RETIRED',b:null,k:null,c:'2026-12-29 11:43:18.802',p:'2026-12-29 11:45:34.747',r:'2026-12-29 11:47:20.951',q:1,codes:['q_1']},
+ {id:2,v:2,st:'RETIRED',b:1,k:null,c:'2026-12-29 11:45:59.939',p:'2026-12-29 11:47:20.951',r:'2026-12-29 11:49:38.091',q:2,codes:['q_1','q_2']},
+ {id:3,v:3,st:'RETIRED',b:2,k:null,c:'2026-12-29 11:49:02.962',p:'2026-12-29 11:49:38.091',r:'2026-12-30 09:28:46.795',q:3,codes:['q_1','q_2','q_3']},
+ {id:4,v:4,st:'RETIRED',b:3,k:null,c:'2026-12-29 11:52:25.573',p:'2026-12-30 09:28:46.795',r:'2026-12-30 09:57:09.470',q:3,codes:['q_1','q_2','q_3'],calls:1},
+ {id:5,v:5,st:'RETIRED',b:4,k:null,c:'2026-12-30 09:51:23.762',p:'2026-12-30 09:57:09.470',r:'2026-12-30 09:59:26.205',q:3,codes:['q_1','q_2','q_3']},
+ {id:6,v:6,st:'ACTIVE',b:5,k:1,c:'2026-12-30 09:58:05.354',p:'2026-12-30 09:59:26.205',r:null,q:4,codes:['q_1','q_2','q_3','hello_world']},
+ {id:7,v:null,st:'DRAFT',b:6,k:null,c:'2026-12-30 10:11:26.813',p:null,r:null,q:4,codes:['q_1','q_2','q_3','hello_world']}
+];
+const by=id=>R.find(x=>x.id===id);
+const t=s=>s?s.slice(5,16):'';
+const story=x=>{
+ if(x.st==='DRAFT')return `ACTIVE v${by(x.b).v} (#${x.b}) ကို ကူးပြီး ${t(x.c)} မှာ ဆောက်ထားတဲ့ draft။ version_no က NULL (publish မှ 7 ရမယ်)၊ agent တွေ မမြင်ရသေး။ Publish လုပ်ရင် #6 က RETIRED ဖြစ်မယ်။`;
+ const from=x.b?`#${x.b} (v${by(x.b).v}) ကို ကူးပြီး ${t(x.c)} မှာ draft ဆောက်`:`ပထမဆုံး ဗားရှင်းမို့ ကူးစရာမရှိ (based_on = NULL)၊ ${t(x.c)} မှာ draft ဆောက်`;
+ const pub=` → ${t(x.p)} မှာ publish လုပ်လို့ v${x.v} ACTIVE ဖြစ်`+(x.b?`၊ တချိန်တည်းမှာ #${x.b} က RETIRED ဖြစ်`:'');
+ const end=x.r?` → ${t(x.r)} မှာ #${x.id+1} publish ဖြစ်လို့ RETIRED ဖြစ်သွား။`:' → အခု agent တွေ ဖြေနေတာ ဒီဗားရှင်း။';
+ return from+pub+end;
+};
+let cur=6;
+function show(id){
+ cur=id;const x=by(id);
+ $('chain').innerHTML=R.map(r=>{
+  const prev=r.b?by(r.b).codes:[];
+  const bars=r.codes.map(c=>`<i class="${prev.includes(c)?'':'new'}" title="${c}"></i>`).join('');
+  return `<button class="ver ${r.st}" data-id="${r.id}" aria-pressed="${r.id===id}"><span class="tag"><span class="dot">${r.v?'v'+r.v:'#'+r.id}</span><span class="stem"></span></span><span class="body"><span class="row1"><b>id ${r.id}</b><span class="pill p-${r.st}">${r.st}</span><span class="mut">${r.b?'← #'+r.b+' ကကူး':'မူလ'}</span></span><span class="mut">${r.p?'publish '+t(r.p):'မ publish ရသေး'}${r.r?' · retire '+t(r.r):''}${r.calls?' · call '+r.calls+' ခု':''}</span><span class="q">${bars}</span></span></button>`}).join('');
+ $('now').innerHTML=`<b>${x.v?'v'+x.v:'Draft'} · id ${x.id} · ${x.st}</b>${story(x)}`;
+ const n='<span class="n">NULL</span>';
+ const prev=x.b?by(x.b):null,next=R.find(r=>r.b===x.id);
+ const rows=[
+  ['id',x.id,'ဒီဗားရှင်းရဲ့ နံပါတ်။ Call တွေက ဒါကို ချိတ်တယ်။'],
+  ['category_id',1,'Customer Internet Troubleshooting'],
+  ['version_no',x.v??n,x.v?'Publish ချိန်မှာ အကြီးဆုံး + 1':'Draft မို့ NULL'],
+  ['status',x.st,{ACTIVE:'Agent တွေ ဖြေနေတာ',RETIRED:'အစားထိုးခံရပြီ၊ မှတ်တမ်းအဖြစ် ကျန်',DRAFT:'ပြင်ဆဲ၊ agent မမြင်ရ'}[x.st]],
+  ['based_on_spec_id',x.b??n,x.b?`#${x.b} ကို ကူးခဲ့တယ်။ Publish ချိန်မှာ #${x.b} ACTIVE ဖြစ်နေဆဲမို့ ခွင့်ပြုခဲ့တယ်`:'ပထမဆုံးမို့ ကူးစရာမရှိ'],
+  ['active_key',x.k??n,x.k?'ACTIVE မို့ category_id (1)။ Unique ဖြစ်လို့ ACTIVE တစ်ခုပဲ ဖြစ်နိုင်':'ACTIVE မဟုတ်လို့ NULL'],
+  ['created_at',x.c,'Draft ဆောက်ချိန်'],
+  ['published_at',x.p??n,x.p?(prev?`#${prev.id} ရဲ့ retired_at နဲ့ အတူတူ (transaction တစ်ခုတည်း)`:'ACTIVE ဖြစ်ချိန်'):'မ publish ရသေး'],
+  ['retired_at',x.r??n,x.r?`#${next.id} ရဲ့ published_at နဲ့ အတူတူ`:'ACTIVE / DRAFT မို့ NULL'],
+  ['change_note',n,'မရေးထားဘူး — ဘာပြောင်းလဲ မသိနိုင်'],
+  ['မေးခွန်း',x.q+' ခု',x.codes.join(', ')]
+ ];
+ $('row').innerHTML=rows.map(([k,v,h],i)=>`<div class="${(i===7&&prev)||(i===8&&x.r)?'hl':''}"><dt><code>${k}</code></dt><dd>${v}<small>${h}</small></dd></div>`).join('');
+ $('tbl').innerHTML=R.filter(r=>r.id<=6).map(r=>`<tr class="${r.st} ${r.id===id?'on':''}"><td>${r.id}</td><td>${r.v}</td><td>${r.b??'NULL'}</td><td>${r.st}</td><td>${r.k??'NULL'}</td><td>${r.c}</td><td>${r.p}</td><td>${r.r??'NULL'}</td><td>NULL</td></tr>`).join('');
+}
+$('chain').addEventListener('click',e=>{const b=e.target.closest('.ver');if(b)show(+b.dataset.id)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowRight')show(Math.min(7,cur+1));if(e.key==='ArrowUp'||e.key==='ArrowLeft')show(Math.max(1,cur-1))});
+const facts=[
+ ['1','ACTIVE တစ်ခုပဲ','#6 မှာပဲ active_key = 1။ ကျန်တာ NULL — unique key ကြောင့် ACTIVE နှစ်ခု မဖြစ်နိုင်။'],
+ ['=','ဆက်တိုက် အချိန်တူ','retired_at (#n) = published_at (#n+1) တိုင်း — publish တစ်ခါမှာ ဟောင်းကို retire၊ အသစ်ကို activate တပြိုင်နက်။'],
+ ['NULL→1→…→5','ကွင်းဆက်','based_on_spec_id က ဗားရှင်းတိုင်း အရင်တစ်ခုကို ညွှန်း — branch မခွဲ၊ draft တစ်ခုပဲ ရှိနိုင်လို့။'],
+ ['22 h','v4 draft ကြာ','#4 ကို 12-29 11:52 ဆောက်ပြီး 12-30 09:28 မှ publish — draft က ကြာကြာ ထားလို့ရ၊ agent တွေ v3 ဆက်သုံးနေခဲ့။'],
+ ['1 call','v4 နဲ့ ဖြေထား','v4 RETIRED ဖြစ်ပေမဲ့ အဲ့ call ကို ဖွင့်ရင် v4 မေးခွန်း ၃ ခုနဲ့ပဲ ပြမယ် — ဒါကြောင့် ဟောင်းတွေ မဖျက်။'],
+ ['0','change_note','ဘယ်ဗားရှင်းမှာမှ မရေးထား။ v4→v5 မေးခွန်း code တူပေမဲ့ ဘာပြင်လဲ မသိရ — draft ဆောက်တိုင်း ရေးဖို့ အကြံပြု။'],
+ ['id = v','တိုက်ဆိုင်မှု','Draft ဖျက်ခဲ့ဖူးရင် id ကျော်သွားပြီး v မကျော်တော့ မတူတော့ဘူး (ဥပမာ id 8 = v7)။']
+];
+$('facts').innerHTML=facts.map(([k,h,p])=>`<div class="fact"><div class="k">${k}</div><h3>${h}</h3><p>${p}</p></div>`).join('');
+show(6);
+}
+</script>
+</body>
+</html>
