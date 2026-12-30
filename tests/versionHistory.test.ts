@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QuestionSet } from '../src/api/types'
-import { versionHistory } from '../src/admin/versionHistory'
+import { retiredSummary, versionHistory } from '../src/admin/versionHistory'
 
 const v = (id: number, version_no: number | null, status: QuestionSet['status']): QuestionSet => ({
   id, category_id: 1, category_name: 'C', team: 'CS', version_no, status, based_on_spec_id: null,
@@ -24,5 +24,13 @@ describe('versionHistory', () => {
     const { visible, hidden } = versionHistory(all, 3, 2)
     expect(nos(visible)).toEqual(['draft', 13, 12, 11, 10, 2])
     expect(hidden).toBe(8)
+  })
+})
+
+describe('retiredSummary', () => {
+  it('counts the retired versions and gives their range', () => {
+    expect(retiredSummary(all)).toEqual({ count: 12, range: 'v1 – v12' })
+    expect(retiredSummary([v(1, 1, 'RETIRED'), v(2, 2, 'ACTIVE')])).toEqual({ count: 1, range: 'v1' })
+    expect(retiredSummary([v(2, 2, 'ACTIVE')])).toEqual({ count: 0, range: '' })
   })
 })

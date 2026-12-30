@@ -8,7 +8,7 @@ import { Button, Modal, Spinner, Toasts, useToasts } from '../shared/ui'
 import { AgentPreview } from './AgentPreview'
 import { AuditTab } from './AuditTab'
 import { filterCategories } from './categoryFilter'
-import { RETIRED_PAGE, versionHistory } from './versionHistory'
+import { RETIRED_PAGE, retiredSummary, versionHistory } from './versionHistory'
 import { StatusPill, VersionPanel } from './VersionPanel'
 
 const inp = 'min-h-[36px] w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-normal disabled:bg-slate-100 disabled:text-slate-500'
@@ -155,6 +155,12 @@ export function AdminApp() {
   const [shownRetired, setShownRetired] = useState(RETIRED_PAGE)
   useEffect(() => setShownRetired(RETIRED_PAGE), [catId])
   const history = current ? versionHistory(current.versions, shownRetired, detail?.id) : { visible: [], hidden: 0 }
+  // Retired versions sit in a group that starts closed, and opens by itself
+  // when the version being looked at is a retired one.
+  const [retiredOpen, setRetiredOpen] = useState(false)
+  useEffect(() => setRetiredOpen(false), [catId])
+  useEffect(() => { if (detail?.status === 'RETIRED') setRetiredOpen(true) }, [detail?.id, detail?.status])
+  const retired = current ? retiredSummary(current.versions) : { count: 0, range: '' }
 
   const changed = async (d: QuestionSetDetail | null, message?: string) => {
     if (message) toast(message, 'success')
@@ -279,15 +285,31 @@ export function AdminApp() {
               <div className={card}>
                 <div className={cardHead}>Version history · {current.name}</div>
                 <ul className="space-y-1 p-2">
-                  {history.visible.map((v) => (
+                  {history.visible.filter((v) => v.status !== 'RETIRED').map((v) => (
                     <li key={v.id}>
                       <VersionButton v={v} selected={detail?.id === v.id} loading={loadingId === v.id}
                         basedOn={versionNo(v.based_on_spec_id)} onClick={() => void openVersion(v.id)} />
                     </li>
                   ))}
                   {current.versions.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">No versions yet.</li>}
-                  {history.hidden > 0 && (
-                    <li className="px-1 pt-1">
+                  {retired.count > 0 && (
+                    <li>
+                      <button type="button" aria-expanded={retiredOpen} onClick={() => setRetiredOpen((o) => !o)}
+                        className="flex min-h-[36px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                        <span aria-hidden className={`inline-block transition-transform motion-reduce:transition-none ${retiredOpen ? 'rotate-90' : ''}`}>▸</span>
+                        Retired ({retired.count})
+                        <span className="ml-auto font-normal text-slate-400">{retired.range}</span>
+                      </button>
+                    </li>
+                  )}
+                  {retiredOpen && history.visible.filter((v) => v.status === 'RETIRED').map((v) => (
+                    <li key={v.id} className="pl-3">
+                      <VersionButton v={v} selected={detail?.id === v.id} loading={loadingId === v.id}
+                        basedOn={versionNo(v.based_on_spec_id)} onClick={() => void openVersion(v.id)} />
+                    </li>
+                  ))}
+                  {retiredOpen && history.hidden > 0 && (
+                    <li className="pt-1 pl-4 pr-1">
                       <button type="button" className="w-full rounded-md border border-dashed border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                         onClick={() => setShownRetired((n) => n + RETIRED_PAGE)}>
                         Show older versions ({history.hidden})

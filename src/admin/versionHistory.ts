@@ -20,3 +20,11 @@ export function versionHistory(versions: QuestionSet[], shownRetired: number, ke
   })
   return { visible, hidden: sorted.length - visible.length }
 }
+
+/** The Retired group's heading: how many, and the range of their numbers (v1 – v5). */
+export function retiredSummary(versions: QuestionSet[]): { count: number; range: string } {
+  const nos = versions.filter((v) => v.status === 'RETIRED').map((v) => v.version_no ?? 0)
+  if (!nos.length) return { count: 0, range: '' }
+  const lo = Math.min(...nos), hi = Math.max(...nos)
+  return { count: nos.length, range: lo === hi ? `v${lo}` : `v${lo} – v${hi}` }
+}
