@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI assertion ရှင်းလင်းချက်</title>
+<meta name="claude:search" content="A Burmese-language explainer of how the call record web UI handles the RT-signed assertion without ever knowing the secret. A step-by-step sequence shows RT, the UI in an iframe and the API passing the signed pass, with the address bar, session storage and request header updating at each step, plus a tamper test and a development mode. Similar to an authentication flow diagram or token lifecycle walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e8f3ec);--mut:light-dark(#4a4f57,#a3b5aa);--g:#00a862;--mist:light-dark(#eafaf2,#0e2419);--line:light-dark(#d9e3dd,#1f3a2b);--panel:light-dark(#fff,#0b1c13);--red:light-dark(#c62828,#ff8a80);--rt:light-dark(#2457c5,#8fb2ff);--api:light-dark(#8a4b00,#ffc27a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 Inter,"Noto Sans Myanmar",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans Myanmar",sans-serif;line-height:1.3;margin:0 0 .5em}
+h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:clamp(22px,3vw,30px)}h3{font-size:17px}
+p{margin:.4em 0 .9em;max-width:72ch}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;overflow-wrap:anywhere;background:var(--mist);padding:1px 5px;border-radius:4px}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--g);color:#04170d}
+.hero p{font-size:18px}.hero code{background:#ffffff55}
+.card{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px}
+.sim{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;margin-top:20px}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:600 15px/1.35 Inter,"Noto Sans Myanmar",sans-serif;min-height:44px;padding:9px 14px;border-radius:8px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:#0b0b10;color:#fff;border-color:#0b0b10}
+button:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-weight:700}
+.lanes div{padding:8px 4px;border-radius:8px;border:2px solid currentColor}
+.l0{color:var(--rt)}.l1{color:var(--g)}.l2{color:var(--api)}
+.seq{position:relative;display:grid;gap:6px;margin-top:8px}
+.seq::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(16.66% - 1px),var(--line) calc(16.66% - 1px) calc(16.66% + 1px),transparent calc(16.66% + 1px) calc(50% - 1px),var(--line) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px) calc(83.33% - 1px),var(--line) calc(83.33% - 1px) calc(83.33% + 1px),transparent calc(83.33% + 1px));pointer-events:none}
+.msg{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;min-height:46px;cursor:pointer;border-radius:6px}
+.msg:hover{background:var(--mist)}
+.msg .ar{position:relative;height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;padding:0 6px}
+.msg .ar::after{content:"";position:absolute;left:0;right:0;bottom:2px;border-bottom:2px solid currentColor}
+.msg .ar.r::before{content:"";position:absolute;right:-1px;bottom:-3px;border:6px solid transparent;border-left-color:currentColor}
+.msg .ar.l::before{content:"";position:absolute;left:-1px;bottom:-3px;border:6px solid transparent;border-right-color:currentColor}
+.msg .ar.self{border:2px dashed currentColor;border-radius:8px;height:auto;min-height:30px;background:var(--panel)}
+.msg .ar.self::after,.msg .ar.self::before{display:none}
+.msg .ar span{background:var(--panel);padding:0 4px;position:relative;z-index:1;line-height:1.3;text-align:center}
+.msg.fut{opacity:.25}
+.msg.cur .ar span{outline:2px solid var(--g);border-radius:4px}
+.msg.bad .ar{color:var(--red)}
+.ctrl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.now{border-left:4px solid var(--g);padding:4px 0 4px 12px;margin-bottom:14px}
+.now b{font-size:18px;display:block}
+.now.bad{border-color:var(--red)}
+.st{display:grid;gap:10px}
+.box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.box h3{margin:0 0 4px;font-size:14px;color:var(--mut);font-family:Inter,"Noto Sans Myanmar",sans-serif;font-weight:600}
+.box .v{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;overflow-wrap:anywhere}
+.box.chg{border-color:var(--g);background:var(--mist)}
+.tok .p{color:var(--rt)}.tok .s{color:var(--api)}
+.null{color:var(--mut);font-style:italic;font-family:Inter,"Noto Sans Myanmar",sans-serif}
+.alt{background:var(--mist)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.anat{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch;margin:12px 0}
+.anat div{border-radius:10px;padding:12px;border:2px solid currentColor}
+.anat .dot{border:0;align-self:center;font-size:28px;font-weight:700;padding:0}
+@media(max-width:600px){.anat{grid-template-columns:minmax(0,1fr)}.anat .dot{text-align:center}}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td:first-child{white-space:nowrap}
+.yes{color:var(--g);font-weight:700}.no{color:var(--red);font-weight:700}
+.mut{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}}
+@media(prefers-reduced-motion:no-preference){.msg{transition:opacity .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+<div class="wrap">
+<h1>UI က secret မသိဘဲ assertion ကို ဘယ်လို ကိုင်လဲ</h1>
+<p><b>Assertion</b> = RT က <b>တံဆိပ်ခတ်ပေးတဲ့ ဝင်ခွင့်ကတ်</b>။ RT က secret နဲ့ ခတ်တယ်၊ API က secret နဲ့ စစ်တယ်။ UI (call-record-ui) ကတော့ ကတ်ကို <b>လက်ခံ → ဖျောက် → သိမ်း → ပြ → သက်တမ်းကုန်ရင် အသစ်တောင်း</b> ပဲ လုပ်တယ်။ အဆင့်တစ်ခုချင်း နှိပ်ပြီး ညာဘက်မှာ address bar၊ sessionStorage၊ header ပြောင်းပုံ ကြည့်ပါ။</p>
+
+<div class="sim">
+<div class="card">
+<div class="modes" role="group" aria-label="Mode">
+<button id="mProd" aria-pressed="true">Production (RT ထဲမှာ)</button>
+<button id="mDev" aria-pressed="false">Dev (npm run dev)</button>
+<button id="mBad" aria-pressed="false">ကတ်ကို လိမ်ပြင်ကြည့်</button>
+</div>
+<div class="lanes"><div class="l0" id="lane0">RT ticket page</div><div class="l1">UI (iframe)</div><div class="l2">call-record-api</div></div>
+<div class="seq" id="seq"></div>
+<div class="ctrl"><button id="prev">← နောက်ပြန်</button><button id="next">ရှေ့ဆက် →</button></div>
+</div>
+<div class="card">
+<div class="now" id="now" role="status"></div>
+<div class="st" id="state"></div>
+<p class="mut">ဥပမာ data (user agent.kk၊ ticket 845120)။ ကတ်စာသားကို တိုအောင် ဖြတ်ပြထားတယ်။</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>ကတ်တစ်ခုမှာ အပိုင်း ၂ ပိုင်း</h2>
+<div class="anat">
+<div class="l0"><b>payload</b> (base64url)<br><code>{"sub":"agent.kk","name":"Kyaw Kyaw","groups":["CS-Agents"],"ticket":845120,"iat":…,"exp":…,"jti":"…"}</code><br>ဘယ်သူလဲ၊ ဘယ် group၊ ဘယ် ticket၊ ဘယ်အချိန်အထိ — <b>ဘယ်သူမဆို ဖတ်လို့ရ</b> (လျှို့ဝှက်ချက်မဟုတ်)</div>
+<div class="dot">.</div>
+<div class="l2"><b>signature</b><br><code>HMAC-SHA256(secret, payload)</code><br>secret ရှိမှ ထုတ်လို့ရ။ payload စာလုံးတစ်လုံး ပြောင်းတာနဲ့ signature မကိုက်တော့ — <b>အတုလုပ်လို့ မရ</b></div>
+</div>
+<p>UI က payload ကို decode လုပ်ပြီး နာမည်၊ group ပြဖို့ပဲ သုံးတယ် (<code>assertionPayload()</code>)။ Signature ကို မစစ်ဘူး — secret မရှိလို့ စစ်လို့လည်း မရဘူး၊ စစ်ဖို့လည်း မလိုဘူး၊ API က စစ်တယ်။ ဒါကြောင့် UI ထဲမှာ ပြတာကို ပြင်လည်း ခွင့်ပိုမရဘူး။</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Code ဘယ်မှာလဲ</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Function</th><th>ဖိုင်</th><th>ဘာလုပ်လဲ</th></tr></thead>
+<tbody id="code"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap grid2">
+<div>
+<h2>UI လုပ်တာ / မလုပ်တာ</h2>
+<table>
+<tbody id="dodont"></tbody>
+</table>
+</div>
+<div>
+<h2>လုံခြုံရေး အချက်များ</h2>
+<ul id="safe"></ul>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const P='<span class="p">eyJzdWIiOiJhZ2VudC5r…</span>.<span class="s">Xk3q…9fA</span>';
+const P2='<span class="p">eyJzdWIiOiJhZ2VudC5r…(exp အသစ်)</span>.<span class="s">Rm8w…2cB</span>';
+const PB='<span class="p">eyJzdWIiOiJhZG1pbi…(groups: Admins ပြင်ထား)</span>.<span class="s">Xk3q…9fA</span>';
+const N='<span class="null">မရှိ</span>';
+// lanes: 0 RT, 1 UI, 2 API. from==to => self box.
+const flows={
+prod:[
+ {f:0,t:1,l:'iframe ဖွင့် + #assertion',h:'① RT က ကတ်ခတ်ပြီး iframe ဖွင့်',d:'RT က user ကို ticket ကြည့်ခွင့် ရှိမရှိ စစ်ပြီး secret နဲ့ ကတ်ခတ်တယ်။ widget.html ကို iframe ထဲ ဖွင့်ရင်း ကတ်ကို URL ရဲ့ # နောက်မှာ ထည့်ပေးတယ်။ # နောက်က အပိုင်းကို browser က server ဆီ မပို့လို့ server log ထဲ မပေါ်ဘူး။',bar:`widget.html?ticket=845120&amp;rt_origin=https://rt…<b>#assertion=</b>${P}`,ss:N,hd:N,ch:['bar']},
+ {f:1,t:1,l:'# ကိုဖျက်၊ သိမ်း',h:'② ကတ်ကို ဖျောက်ပြီး သိမ်း — initAssertion()',d:'readHash() က # ထဲက ကတ်ကို ယူပြီး history.replaceState နဲ့ address bar ကနေ ချက်ချင်း ဖျက်တယ် (history၊ screenshot၊ copy link ထဲ မပါ)။ ပြီးရင် sessionStorage ထဲ သိမ်းတယ် — refresh လုပ်လည်း ကျန်၊ tab ပိတ်ရင် ပျောက်။',bar:'widget.html?ticket=845120&amp;rt_origin=https://rt…',ss:P,hd:N,ch:['bar','ss']},
+ {f:1,t:2,l:'GET calls + X-RT-Assertion',h:'③ API ခေါ်တိုင်း ကတ်ပြ',d:'client.ts ရဲ့ request() က fetch တိုင်း header ထဲ getAssertion() ကို ထည့်ပို့တယ်။',bar:null,ss:P,hd:P,ch:['hd']},
+ {f:2,t:2,l:'secret နဲ့ စစ် ✓',h:'④ API က တံဆိပ်စစ်',d:'API က CALL_RECORD_ASSERTION_SECRET နဲ့ payload ကို ပြန် HMAC လုပ်ပြီး signature နဲ့ တိုက်တယ်။ ကိုက်တယ်၊ exp မကုန်သေး၊ ticket ကိုက်တယ် → identity (agent.kk, CS-Agents) ကို ယူပြီး ဆက်လုပ်တယ်။',bar:null,ss:P,hd:P,ch:[]},
+ {f:2,t:1,l:'200 data',h:'⑤ Data ပြန်ရ',d:'Call list ပြန်လာတယ်။ UI က assertionPayload() နဲ့ payload ကို decode လုပ်ပြီး “agent.kk” လို နာမည်ကို ပြဖို့ပဲ သုံးတယ်။',bar:null,ss:P,hd:N,ch:[]},
+ {f:1,t:2,l:'POST call (၃၀ မိနစ်ကြာပြီး)',h:'⑥ နာရီဝက်ကြာ — ကတ်သက်တမ်းကုန်',d:'Agent က form ကို ကြာကြာဖွင့်ထားပြီးမှ Save နှိပ်တယ်။ ကတ်ဟောင်းနဲ့ပဲ ပို့မိတယ်။',bar:null,ss:P,hd:P,ch:['hd']},
+ {f:2,t:1,l:'401 session_expired',h:'⑦ API က 401',d:'exp ကျော်သွားလို့ API က 401 ပြန်တယ် (audit log မှာ DENIED expired မှတ်)။',bar:null,ss:P,hd:N,ch:[],bad:1},
+ {f:1,t:0,l:'postMessage need-assertion',h:'⑧ UI က RT ဆီ ကတ်အသစ်တောင်း — refreshAssertion()',d:'iframe ထဲကနေ parent RT page ဆီ {type:"call-record:need-assertion"} ကို rt_origin သတ်မှတ်ပြီး ပို့တယ်။ ၅ စက္ကန့် စောင့်မယ်။',bar:null,ss:P,hd:N,ch:[]},
+ {f:0,t:1,l:'postMessage assertion (အသစ်)',h:'⑨ RT က ကတ်အသစ်ပေး',d:'RT က ကတ်အသစ်ခတ်ပြီး {type:"call-record:assertion", assertion} ပြန်ပို့တယ်။ UI က ev.origin === rt_origin ဖြစ်မှ လက်ခံပြီး sessionStorage ကို အစားထိုးတယ်။',bar:null,ss:P2,hd:N,ch:['ss']},
+ {f:1,t:2,l:'POST ကို တစ်ခါ ထပ်ပို့',h:'⑩ အလိုအလျောက် ထပ်ပို့ — user မသိလိုက်',d:'request() က retried = true နဲ့ တစ်ခါပဲ ထပ်ပို့တယ်။ ထပ် 401 ရရင် (ဒါမှမဟုတ် ကတ်မရရင်) “Your session has expired” error ပြပြီး ရပ်တယ် — အဆုံးမရှိ မပတ်ဘူး။',bar:null,ss:P2,hd:P2,ch:['hd']},
+ {f:2,t:1,l:'201 saved',h:'⑪ သိမ်းပြီး',d:'Call သိမ်းပြီးပါပြီ။ Agent ရိုက်ထားတဲ့ အဖြေတွေ မပျောက်ဘူး။',bar:null,ss:P2,hd:N,ch:[]}
+],
+dev:[
+ {f:1,t:1,l:'launcher မှာ user ရွေး',h:'① Dev launcher (index.html)',d:'RT မရှိလို့ launcher page မှာ user၊ group၊ ticket ကို ရွေးတယ်။ saveDevIdentity() က ရွေးထားတာကို sessionStorage ထဲ မှတ်တယ် (secret မဟုတ်၊ identity ပဲ)။',bar:'127.0.0.1:5173/',ss:'<span class="null">identity: agent.kk / CS-Agents / 845120</span>',hd:N,ch:['ss']},
+ {f:1,t:0,l:'GET /dev/assertion?user=…',h:'② callrecord-dev ဆီ ကတ်တောင်း — signDevAssertion()',d:'Dev မှာ ဘယ်ဘက် lane က RT မဟုတ်ဘဲ callrecord-dev server (RT အတု) ဖြစ်တယ်။ UI က /dev/assertion ကို ခေါ်တယ်။',bar:null,ss:null,hd:N,ch:[]},
+ {f:0,t:0,l:'secret နဲ့ ခတ်',h:'③ Server က secret နဲ့ ခတ်',d:'callrecord-dev က noc_automation/.env ထဲက CALL_RECORD_ASSERTION_SECRET နဲ့ ကတ်ခတ်တယ်။ Dev မှာလည်း secret က server ထဲမှာပဲ — UI ဆီ မရောက်ဘူး။',bar:null,ss:null,hd:N,ch:[]},
+ {f:0,t:1,l:'{assertion}',h:'④ ကတ်ပြန်ရ၊ tab အသစ်ဖွင့်',d:'Launcher က widget.html#assertion=… ကို tab အသစ်မှာ ဖွင့်တယ်။ ကျန်တာ production ② ③ အတိုင်း — # ဖျက်၊ သိမ်း၊ header နဲ့ ပို့။',bar:`widget.html?ticket=845120<b>#assertion=</b>${P}`,ss:P,hd:N,ch:['bar','ss']},
+ {f:1,t:2,l:'X-RT-Assertion',h:'⑤ API ခေါ် (Vite proxy ကနေ 8092)',d:'/api ကို Vite က callrecord-dev (127.0.0.1:8092) ဆီ လွှဲပေးတယ်။ Production နဲ့ အတူတူ secret နဲ့ စစ်တယ်။',bar:'widget.html?ticket=845120',ss:P,hd:P,ch:['bar','hd']},
+ {f:2,t:1,l:'401 → အသစ်ယူ',h:'⑥ သက်တမ်းကုန်ရင်',d:'refreshAssertion() က sessionStorage ထဲမှာ dev identity ရှိတာ တွေ့လို့ postMessage အစား /dev/assertion ကို ထပ်ခေါ်ပြီး ကတ်အသစ်ယူ၊ request ကို ထပ်ပို့တယ်။',bar:null,ss:P2,hd:P2,ch:['ss','hd']}
+],
+bad:[
+ {f:1,t:1,l:'payload ကို ပြင်',h:'① တစ်ယောက်က ကတ်ကို ပြင်ကြည့်',d:'DevTools ထဲမှာ sessionStorage ထဲက ကတ်ရဲ့ payload ကို decode → groups ကို "CallQA-Admins" ပြောင်း → ပြန် encode လုပ်တယ်။ Signature ကိုတော့ မပြောင်းနိုင်ဘူး (secret မရှိလို့)။',bar:null,ss:PB,hd:N,ch:['ss']},
+ {f:1,t:1,l:'UI မှာ Admin လို့ ပြ',h:'② UI က ယုံပြီး ပြနိုင်တယ်',d:'assertionPayload() က signature မစစ်လို့ UI မှာ နာမည်/group အသစ် ပေါ်နိုင်တယ်။ ဒါက ပြတာ သက်သက်ပဲ — ခွင့်ပြုချက် မဟုတ်ဘူး။',bar:null,ss:PB,hd:N,ch:[]},
+ {f:1,t:2,l:'admin API + ကတ်အတု',h:'③ Admin API ကို ခေါ်ကြည့်',d:'ပြင်ထားတဲ့ ကတ်နဲ့ admin API ကို ခေါ်တယ်။',bar:null,ss:PB,hd:PB,ch:['hd']},
+ {f:2,t:2,l:'HMAC မကိုက် ✗',h:'④ API က signature စစ် — မကိုက်',d:'API က payload အသစ်ကို secret နဲ့ HMAC လုပ်ကြည့်တော့ ရလဒ်က ကတ်ပေါ်က signature (Xk3q…) နဲ့ မတူဘူး။',bar:null,ss:PB,hd:PB,ch:[],bad:1},
+ {f:2,t:1,l:'401 bad_signature',h:'⑤ ငြင်း + audit မှာ မှတ်',d:'401 ပြန်ပြီး call_record_audit_log မှာ DENIED / bad_signature မှတ်တယ်။ UI က RT ဆီ ကတ်အသစ်တောင်းရင်လည်း RT က တကယ့် group အတိုင်းပဲ ခတ်ပေးမှာမို့ ခွင့်ပိုမရဘူး။',bar:null,ss:PB,hd:N,ch:[],bad:1}
+]};
+let mode='prod',cur=0;
+function show(k){
+ const F=flows[mode];cur=Math.max(0,Math.min(F.length-1,k));
+ $('lane0').textContent=mode==='dev'?'callrecord-dev (RT အတု)':'RT ticket page';
+ $('seq').innerHTML=F.map((s,i)=>{
+  const a=Math.min(s.f,s.t),b=Math.max(s.f,s.t),self=s.f===s.t;
+  const start=self?a*2+1:a*2+2,span=self?2:(b-a)*2;
+  return `<div class="msg ${i>cur?'fut':''} ${i===cur?'cur':''} ${s.bad?'bad':''}" data-i="${i}"><div class="ar ${self?'self':s.t>s.f?'r':'l'}" style="grid-column:${start}/span ${span}"><span>${s.l}</span></div></div>`}).join('');
+ const s=F[cur];
+ $('now').className='now'+(s.bad?' bad':'');
+ $('now').innerHTML=`<b>${s.h}</b>${s.d}`;
+ // carry forward bar/ss
+ let bar='',ss=N;for(let i=0;i<=cur;i++){if(F[i].bar!=null)bar=F[i].bar;if(F[i].ss!=null)ss=F[i].ss}
+ const box=(k,t,v)=>`<div class="box ${s.ch.includes(k)?'chg':''}"><h3>${t}</h3><div class="v tok">${v||N}</div></div>`;
+ $('state').innerHTML=box('bar','Address bar',bar)+box('ss','sessionStorage',ss)+box('hd','ယခု request ရဲ့ X-RT-Assertion header',s.hd);
+ $('prev').disabled=cur===0;$('next').disabled=cur===F.length-1;
+}
+const setMode=m=>{mode=m;for(const[id,v]of[['mProd','prod'],['mDev','dev'],['mBad','bad']])$(id).setAttribute('aria-pressed',String(v===m));show(0)};
+$('mProd').addEventListener('click',()=>setMode('prod'));
+$('mDev').addEventListener('click',()=>setMode('dev'));
+$('mBad').addEventListener('click',()=>setMode('bad'));
+$('prev').addEventListener('click',()=>show(cur-1));
+$('next').addEventListener('click',()=>show(cur+1));
+$('seq').addEventListener('click',e=>{const m=e.target.closest('.msg');if(m)show(+m.dataset.i)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+
+const code=[
+ ['initAssertion()','src/api/assertion.ts','Page စဖွင့်ချိန် (widget/main.tsx, admin/main.tsx) ကတ်ကို # ကနေ (မရှိရင် sessionStorage ကနေ) ယူပြီး သိမ်း'],
+ ['readHash()','src/api/assertion.ts','# ထဲက ကတ်ကို ယူ၊ replaceState နဲ့ address bar ကနေ ဖျက်'],
+ ['getAssertion()','src/api/assertion.ts','လက်ရှိကတ်ကို ပြန်ပေး'],
+ ['request()','src/api/client.ts','fetch တိုင်း X-RT-Assertion header ထည့်၊ 401 ရရင် refresh လုပ်ပြီး တစ်ခါ ထပ်ပို့'],
+ ['refreshAssertion()','src/api/assertion.ts','Dev ဆို /dev/assertion၊ production ဆို parent RT ဆီ postMessage — ၅ စက္ကန့် timeout၊ rt_origin ကလာမှ လက်ခံ'],
+ ['assertionPayload()','src/api/assertion.ts','payload ကို decode — ပြဖို့ပဲ၊ signature မစစ်'],
+ ['signDevAssertion() · saveDevIdentity()','src/api/assertion.ts · src/dev/main.tsx','Dev launcher: identity မှတ်ပြီး server ကို ကတ်ခတ်ခိုင်း'],
+ ['CallRecordAssertion()','call-record-api/frontiir/middleware/call_record_assertion.go','(API ဘက်) secret နဲ့ စစ်တဲ့ နေရာ — secret မရှိရင် 503၊ မကိုက်ရင် 401']
+];
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+$('code').innerHTML=code.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join('');
+const dd=[['ကတ်ကို လက်ခံ၊ ဖျောက်၊ သိမ်း',1],['Request တိုင်း header ထဲ ထည့်ပို့',1],['401 ရရင် အသစ်တောင်းပြီး ထပ်ပို့',1],['နာမည်/group ကို ပြဖို့ decode',1],['Secret ကို သိ/သိမ်း',0],['ကတ်ကို ကိုယ်တိုင် ခတ်',0],['Signature စစ်',0],['ခွင့်ပြု/မပြု ဆုံးဖြတ် (API လုပ်တယ်)',0]];
+$('dodont').innerHTML=dd.map(([t,y])=>`<tr><td class="${y?'yes':'no'}">${y?'လုပ်တယ်':'မလုပ်'}</td><td>${t}</td></tr>`).join('');
+const safe=['ကတ်ကို URL ရဲ့ # ထဲ ထည့်လို့ server log / proxy log ထဲ မရောက်။','# ကို ချက်ချင်း ဖျက်လို့ history၊ screenshot၊ မျှဝေတဲ့ link ထဲ မပါ။','sessionStorage — tab ပိတ်ရင် ပျောက်၊ တခြား tab နဲ့ မမျှ။','postMessage ကို rt_origin ဆီပဲ ပို့၊ rt_origin ကလာတာပဲ လက်ခံ။','ကတ်သက်တမ်း အများဆုံး ၃၀ မိနစ် (CALL_RECORD_ASSERTION_MAX_TTL_MINUTES)။','Secret က RT နဲ့ API ထဲမှာပဲ — browser ဆီ ဘယ်တော့မှ မရောက်။'];
+$('safe').innerHTML=safe.map(t=>`<li>${t}</li>`).join('');
+show(0);
+}
+</script>
+</body>
+</html>
