@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ApiError } from '../api/client'
-import type { Question, QuestionInput, QuestionOption, ValueType } from '../api/types'
-import { isSelect, VALUE_TYPES } from '../api/types'
+import type { Question, QuestionInput, QuestionOption } from '../api/types'
+import { isSelect } from '../api/types'
 import { fillOptionCodes, questionCode } from '../shared/codes'
 import { Alert, Button } from '../shared/ui'
+import { TYPE_INFO, TypePicker } from './TypePicker'
 
 const inp = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500'
 
@@ -50,6 +51,8 @@ export function QuestionEditor({ question, publishedCodes, takenCodes, questions
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [banner, setBanner] = useState('')
   const [saving, setSaving] = useState(false)
+  // Set when a type change dropped rules that were filled in.
+  const [clearedRules, setClearedRules] = useState('')
   // Codes are never typed: an existing question keeps its code, a new one gets
   // one made from its label (a Myanmar label gets q_1, q_2, …), and options
   // likewise (fillOptionCodes at save).
@@ -113,23 +116,26 @@ export function QuestionEditor({ question, publishedCodes, takenCodes, questions
           <label htmlFor="qe_help" className="mb-1 block text-xs font-semibold text-slate-700">Help text</label>
           <input id="qe_help" className={inp} value={q.help_text} placeholder="Hint shown under the question (optional)" onChange={(e) => set('help_text', e.target.value)} />
         </div>
-        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="qe_type" className="mb-1 block text-xs font-semibold text-slate-700">Answer type <span className="text-red-600">*</span></label>
-            <select id="qe_type" className="cr-select w-full" value={q.value_type} disabled={published}
-              onChange={(e) => {
-                const t = e.target.value as ValueType
-                setQ((p) => ({ ...p, value_type: t, validation: {}, options: isSelect(t) && p.options.length === 0 ? [blankOption()] : p.options }))
-              }}>
-              {VALUE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-            <p className="mt-1 text-[11px] text-slate-500">ပုံသေ type ၇ မျိုးပဲ ရှိပါတယ် (PRD)။</p>
-            {err('value_type')}
-          </div>
-          <div className="flex h-[38px] flex-wrap items-center gap-4 text-sm sm:mt-5">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={q.required} onChange={(e) => set('required', e.target.checked)} /> Required</label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={q.show_in_list} onChange={(e) => set('show_in_list', e.target.checked)} /> Show in call list</label>
-          </div>
+        <fieldset>
+          <legend className="mb-1 block text-xs font-semibold text-slate-700">Answer type <span className="text-red-600">*</span></legend>
+          <TypePicker value={q.value_type} disabled={published}
+            onChange={(t) => {
+              const had = Object.values(q.validation ?? {}).some((v) => v !== undefined && v !== null && v !== '')
+              setClearedRules(had ? `The ${TYPE_INFO[q.value_type].title.toLowerCase()} rules were cleared because the answer type changed.` : '')
+              setQ((p) => ({ ...p, value_type: t, validation: {}, options: isSelect(t) && p.options.length === 0 ? [blankOption()] : p.options }))
+            }} />
+          <p className="mt-1 text-[11px] text-slate-500">
+            {published ? 'ပုံသေ type ၇ မျိုးပဲ ရှိပါတယ် (PRD)။ Publish ပြီးသား မေးခွန်းရဲ့ type ကို ပြောင်းလို့ မရပါ။' : 'ပုံသေ type ၇ မျိုးပဲ ရှိပါတယ် (PRD)။ ပုံက agent မြင်ရမယ့် ပုံစံပါ။'}
+          </p>
+          {clearedRules && <p role="status" className="mt-1 text-[11px] text-amber-800">{clearedRules}</p>}
+          {dependents.length > 0 && q.value_type !== 'SINGLE_SELECT' && q.value_type !== 'YES_NO' && (
+            <p className="mt-1 text-[11px] text-amber-800">Other questions show only when this one has a value: keep it Choose one or Yes / No.</p>
+          )}
+          {err('value_type')}
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={q.required} onChange={(e) => set('required', e.target.checked)} /> Required</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={q.show_in_list} onChange={(e) => set('show_in_list', e.target.checked)} /> Show in call list</label>
         </div>
       </div>
 
